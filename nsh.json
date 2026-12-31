@@ -1,6 +1,6 @@
 {
   "name": "shadcn-nsh",
-  "version": "0.1.43",
+  "version": "0.1.44",
   "nsh": "=0.8.1",
   "exports": {}
 }

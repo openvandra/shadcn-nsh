@@ -171,6 +171,7 @@ pub fn Dialog(props: DialogProps, cx: Scope<DialogEvent>) -> impl IntoElement {
             },
             move || cx.emit(DialogEvent::Open),
             move |place| {
+                crate::popup::focus_dialog_control();
                 // Keep the close button outside the scroll container so fullscreen
                 // phone dialogs (and any tall dialog) never scroll it out of reach.
                 view()

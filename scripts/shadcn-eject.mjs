@@ -21,7 +21,7 @@ import { dirname, join, resolve } from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 
-const SHADCN_VERSION = "0.1.43";
+const SHADCN_VERSION = "0.1.44";
 
 // ---------------------------------------------------------------------------
 // 1. Naming & validation helpers

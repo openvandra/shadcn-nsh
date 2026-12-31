@@ -98,7 +98,7 @@ export const avatarBadgePage: ShowcasePage = {
             Muted Secondary (sm / muted) — https://example.com/acme
           </Text>
           <Text size="xs" mono tone="subtle">
-            Monospace Readout (xs / mono) — shadcn-nsh@0.1.43
+            Monospace Readout (xs / mono) — shadcn-nsh@0.1.44
           </Text>
         </View>
       </Section>
