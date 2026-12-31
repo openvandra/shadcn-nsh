@@ -12,6 +12,7 @@ printf '%s\n' "$tree" | awk 'NR > 1 && $2 !~ /^(nsh-base|nsh-core)$/ { exit 1 }'
 
 echo "=== 2. Formatting & Clippy ==="
 cargo fmt --all -- --check
+cargo fmt --manifest-path examples/shadcn-rs/Cargo.toml -- --check
 cargo clippy -p shadcn-nsh --all-targets --no-default-features -- -D warnings
 cargo clippy -p shadcn-nsh --all-targets --features calendar,debug-inspector,native-module -- -D warnings
 

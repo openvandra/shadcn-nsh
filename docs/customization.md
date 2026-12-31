@@ -59,7 +59,7 @@ gray ramps aligned with the surface ladder (`frame < sidebar < background < card
 ### Automatic Radius Ladder
 
 Setting a base `radius` $r$ (default `10px`) recomputes all six dependent steps
-using the same multipliers as `scripts/theme.ts`:
+using the standard `shadcn-nsh` radius multipliers:
 
 | Token | Formula | `r = 0px` | `r = 6px` | `r = 8px` | `r = 10px` | `r = 14px` |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |

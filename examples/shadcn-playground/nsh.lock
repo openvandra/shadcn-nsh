@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "packages": [
+    {
+      "name": "shadcn-nsh",
+      "version": "0.1.43",
+      "path": "../..",
+      "module": "shadcn/native"
+    }
+  ]
+}
