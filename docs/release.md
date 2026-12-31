@@ -88,6 +88,6 @@ Or run individually:
 1. Update `Cargo.toml` `repository` / `homepage` (and flip `publish` only once
    `nsh-core` / `nsh-base` are available on crates.io).
 2. Ensure all CI jobs (`policy`, `linux`, `required`) pass on `main`.
-3. Tag the release commit (e.g. `v0.1.43`) matching `Cargo.toml` and `nsh.json`.
-4. Verify external consumption with `nsh add github:openvandra/shadcn-nsh --tag v0.1.43 --features native-module,calendar`
+3. Tag the release commit (e.g. `v0.1.44`) matching `Cargo.toml` and `nsh.json`.
+4. Verify external consumption with `nsh add github:openvandra/shadcn-nsh --tag v0.1.44 --features native-module,calendar`
    in a clean scratch app.

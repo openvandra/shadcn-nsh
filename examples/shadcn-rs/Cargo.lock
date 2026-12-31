@@ -3374,7 +3374,7 @@ dependencies = [
 
 [[package]]
 name = "shadcn-nsh"
-version = "0.1.43"
+version = "0.1.44"
 dependencies = [
  "nsh-base",
  "nsh-core",
