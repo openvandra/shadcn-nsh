@@ -1,0 +1,136 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "line-tables-only"
+
+jobs:
+  policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check privacy rules
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          TIP: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python3 -I scripts/ci-privacy.py
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: "1.27.5"
+          cache: false
+      - name: Validate workflows
+        run: |
+          GOBIN="$RUNNER_TEMP" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          "$RUNNER_TEMP/actionlint"
+      - name: Scan files and incoming commits for secrets
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          TIP: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          GOBIN="$RUNNER_TEMP" go install github.com/zricethezav/gitleaks/v8@v8.30.1
+          range="$TIP"
+          if [[ -n "$BASE" && "$BASE" != 0000000000000000000000000000000000000000 ]]; then
+            range="$BASE..$TIP"
+          fi
+          git rev-list "$range" >/dev/null
+          "$RUNNER_TEMP/gitleaks" dir --redact=100 --no-banner --ignore-gitleaks-allow .
+          "$RUNNER_TEMP/gitleaks" git --redact=100 --no-banner --ignore-gitleaks-allow --log-opts="$range" .
+
+  linux:
+    needs: policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "26"
+          package-manager-cache: false
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgtk-4-dev clang libasound2-dev libxkbcommon-dev
+      - &rust
+        id: rust
+        run: echo "version=$(rustc -V | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      - &restore
+        id: cargo
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: &paths |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: cargo-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('**/Cargo.toml', 'scripts/ci-nsh-install.sh') }}
+      - name: Install Rust components
+        run: rustup component add rustfmt clippy
+      - name: Check dependency boundary
+        run: |
+          tree="$(cargo tree -p shadcn-nsh --no-default-features -e normal --depth 1)"
+          printf '%s\n' "$tree"
+          printf '%s\n' "$tree" | awk 'NR > 1 && $2 !~ /^(nsh-base|nsh-core)$/ { exit 1 }'
+      - name: Rust format, clippy, and tests
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy -p shadcn-nsh --all-targets --no-default-features -- -D warnings
+          cargo clippy -p shadcn-nsh --all-targets --features calendar,debug-inspector,native-module -- -D warnings
+          cargo test -p shadcn-nsh --no-default-features
+          cargo test -p shadcn-nsh --features calendar,debug-inspector
+          cargo test --manifest-path examples/shadcn-rs/Cargo.toml
+      - name: Check theme and eject CLIs
+        run: |
+          node scripts/merge-theme.mjs --base theme.json --override examples/theme-override/theme.override.json --stdout --profile shadcn-base --strict >/dev/null
+          node scripts/shadcn-eject.mjs list >/dev/null
+          for tpl in button card badge input dialog; do
+            node scripts/shadcn-eject.mjs add "$tpl" --out "$RUNNER_TEMP/eject-check" --dry-run >/dev/null
+          done
+      - name: Install Native Shell
+        run: bash scripts/ci-nsh-install.sh
+      - name: Check and test TSX Playground
+        working-directory: examples/shadcn-playground
+        run: |
+          nsh check
+          nsh test
+      - &save
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cargo.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: *paths
+          key: ${{ steps.cargo.outputs.cache-primary-key }}
+
+  required:
+    name: CI required
+    needs: [policy, linux]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          POLICY: ${{ needs.policy.result }}
+          LINUX: ${{ needs.linux.result }}
+        run: |
+          test "$POLICY" = success
+          test "$LINUX" = success

@@ -1,0 +1,41 @@
+[package]
+name = "shadcn-nsh"
+version = "0.1.43"
+edition = "2024"
+description = "Core shadcn UI primitives for Native Shell (nsh)"
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/openvandra/shadcn-nsh"
+homepage = "https://github.com/openvandra/shadcn-nsh"
+publish = false
+keywords = ["nshm", "shadcn", "ui", "nsh"]
+categories = ["gui"]
+
+[dependencies]
+nsh-core = "=0.8.1"
+nsh-base = "=0.8.1"
+chrono = { version = "0.4", default-features = false, optional = true }
+nsh-i18n = { version = "=0.8.1", optional = true }
+nsh-macros = { version = "=0.8.1", optional = true }
+
+[features]
+default = []
+calendar = ["dep:chrono", "dep:nsh-i18n"]
+native-module = ["dep:nsh-macros"]
+debug-inspector = []
+
+[dev-dependencies]
+nsh-engine = "=0.8.1"
+nsh-testing = "=0.8.1"
+
+[workspace]
+resolver = "3"
+members = ["."]
+exclude = ["examples/shadcn-rs"]
+
+[lints.rust]
+missing_docs = "warn"
+unreachable_pub = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

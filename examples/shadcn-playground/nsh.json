@@ -1,0 +1,20 @@
+{
+  "name": "shadcn-nsh Playground",
+  "id": "com.example.shadcn.playground",
+  "version": "0.1.0",
+  "build": 1,
+  "entry": "App.tsx",
+  "theme": "theme.json",
+  "appearance": "system",
+  "dependencies": {
+    "shadcn-nsh": {
+      "path": "../..",
+      "features": ["calendar", "native-module"]
+    }
+  },
+  "capabilities": {
+    "application": true,
+    "windows": true,
+    "clipboard": true
+  }
+}

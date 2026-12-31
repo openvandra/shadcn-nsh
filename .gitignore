@@ -1,0 +1,26 @@
+# Rust & nsh build outputs
+/target/
+**/target/
+.nsh/
+**/.nsh/
+dist/
+
+# Python bytecode & test artifacts
+__pycache__/
+**/__pycache__/
+*.pyc
+*.trace.txt
+
+# OS & editor files
+.DS_Store
+*.swp
+.vscode/
+.idea/
+
+# Secrets never go in the repository
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
