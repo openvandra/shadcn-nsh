@@ -481,13 +481,8 @@ pub trait PopupParts: Accessible {
 
 impl<E: Accessible> PopupParts for E {}
 
-/// Bound the initial Tab search to this popover. If it has no controls,
-/// the last stop focuses the dialog itself.
-pub(crate) fn popover_focus_end() -> View {
-    let Some(popup) = Popup::current().filter(|_| is_desktop()) else {
-        return view().hidden();
-    };
-    let root = popup.shown().popup;
+/// Focus the first tab stop unless the app already moved focus on open.
+fn focus_first(root: ElementRef) -> Signal<bool> {
     let pending = signal(true);
     root.on_focus_in(move || pending.set(false));
     // Run in the same commit as the Open listener. With no subtree to
@@ -499,6 +494,25 @@ pub(crate) fn popover_focus_end() -> View {
             root.focus_past(element_ref(), true);
         }
     });
+    pending
+}
+
+/// A modal already confines Tab. Leave touch focus to the app to avoid
+/// raising the on-screen keyboard when it opens.
+pub(crate) fn focus_dialog_control() {
+    if let Some(popup) = Popup::current().filter(|_| is_desktop()) {
+        focus_first(popup.shown().popup);
+    }
+}
+
+/// Bound the initial Tab search to this popover. If it has no controls,
+/// the last stop focuses the dialog itself.
+pub(crate) fn popover_focus_end() -> View {
+    let Some(popup) = Popup::current().filter(|_| is_desktop()) else {
+        return view().hidden();
+    };
+    let root = popup.shown().popup;
+    let pending = focus_first(root);
     // macOS requires nonempty bounds and a targetable view for keyboard
     // focus. BoxNone passes clicks through while keeping this stop eligible.
     view()
@@ -2052,9 +2066,8 @@ pub fn modal(
                     }
                 })
                 .child({
-                    let backdrop_class = if look.backdrop == "bg-overlay"
-                        && !matches!(os(), nsh_core::platform::Os::MacOs)
-                    {
+                    let blur = look.backdrop == "bg-overlay";
+                    let backdrop_class = if blur {
                         "bg-overlay backdrop-blur-xs"
                     } else {
                         look.backdrop
@@ -2067,6 +2080,17 @@ pub fn modal(
                         // Beside a popup that is the whole screen, its colour
                         // out to the edge.
                         .style_with(move |s| {
+                            // A masked backdrop uses the requested blur radius
+                            // on macOS. An opaque mask keeps the whole page
+                            // visible without the system material's own tint.
+                            let s = if blur && os() == nsh_core::platform::Os::MacOs {
+                                s.mask_linear(
+                                    deg(180.0),
+                                    [(black(), relative(0.0)), (black(), relative(1.0))],
+                                )
+                            } else {
+                                s
+                            };
                             if matches!(place.get(), ModalPlace::Screen)
                                 && safe_sides() != (0.0, 0.0)
                             {
